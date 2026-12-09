@@ -1,0 +1,31 @@
+
+# Python virtual environments
+.venv/
+**/.venv/
+venv/
+
+# Git history
+.git/
+**/.git/
+
+# Environment variables and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Mac files
+.DS_Store
+__MACOSX/
+
+# IDE files
+.vscode/
+.idea/
+
+# Logs
+*.log
