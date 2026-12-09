@@ -58,14 +58,43 @@ Example image embed once the screenshot is saved:
 
 ## Architecture
 
-1. The user submits a natural-language travel request in Streamlit.
-2. The supervisor agent uses the configured LLM to validate the request and select agents.
-3. LangGraph routes through the selected specialist agents in the configured order.
-4. Agents call tools exposed by the MCP client integrations.
-5. The itinerary agent assembles the planning result.
-6. The workflow reaches the human-approval node and then the final-response agent.
+TripAgent uses a supervisor-led graph. The supervisor selects the specialist agents needed for the request; LangGraph then routes through the selected specialists in this order: **flight → hotel → weather → budget → itinerary**. The workflow pauses for human approval before generating the final response.
 
-The specialist execution order is **flight → hotel → weather → budget → itinerary** for whichever specialist agents the supervisor selects. See the [architecture document](docs/architecture.md) for the Mermaid diagram and component notes.
+```mermaid
+flowchart TD
+    U[User] --> UI[Streamlit UI]
+    UI --> G[LangGraph Workflow]
+    G --> S[Supervisor Agent]
+    S --> R{Selected-agent router}
+
+    R -->|when selected| F[Flight Agent]
+    R -->|when selected| H[Hotel Agent]
+    R -->|when selected| W[Weather Agent]
+    R -->|when selected| B[Budget Agent]
+    R -->|no specialist selected| I[Itinerary Agent]
+
+    F -->|next selected specialist| H
+    H -->|next selected specialist| W
+    W -->|next selected specialist| B
+    B --> I
+
+    F -.-> AV[AviationStack MCP]
+    H -.-> TV[Tavily MCP]
+    W -.-> WX[Weather MCP]
+
+    F -. LLM .-> LLM[Gemini or Groq / Llama]
+    H -. LLM .-> LLM
+    W -. LLM .-> LLM
+    B -. LLM .-> LLM
+    I -. LLM .-> LLM
+    S -. LLM .-> LLM
+
+    I --> A[Human Approval]
+    A --> FR[Final Response Agent]
+    FR --> UI
+```
+
+The router skips any specialist that the supervisor did not select. The [detailed architecture document](docs/architecture.md) explains the request lifecycle, MCP integrations, LLM configuration, and optional persistence.
 
 ## Technology stack
 
