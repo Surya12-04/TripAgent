@@ -9,28 +9,22 @@ flowchart TD
     U[User] --> UI[Streamlit Frontend]
     UI --> G[LangGraph Workflow]
     G --> S[Supervisor Agent]
+    S --> R{Selected-agent router}
 
-    S -->|selects required agents| F[Flight Agent]
-    S -->|selects required agents| H[Hotel Agent]
-    S -->|selects required agents| W[Weather Agent]
-    S -->|selects required agents| B[Budget Agent]
-    S -->|no specialist needed| I[Itinerary Agent]
+    R -->|when selected| F[Flight Agent]
+    R -->|when selected| H[Hotel Agent]
+    R -->|when selected| W[Weather Agent]
+    R -->|when selected| B[Budget Agent]
+    R -->|no specialist selected| I[Itinerary Agent]
 
-    F --> H
-    H --> W
-    W --> B
+    F -->|next selected specialist| H
+    H -->|next selected specialist| W
+    W -->|next selected specialist| B
     B --> I
 
-    F -. tools .-> MCP[MCP Client]
-    H -. tools .-> MCP
-    W -. tools .-> MCP
-    MCP --> AV[AviationStack MCP]
-    MCP --> TV[Tavily MCP]
-    MCP --> WX[Custom Weather MCP]
-
-    I --> HA[Human Approval / Interrupt]
-    HA --> FR[Final Response Agent]
-    FR --> UI
+    F -. aviation tools .-> AV[AviationStack MCP]
+    H -. search tools .-> TV[Tavily MCP]
+    W -. weather tools .-> WX[Custom Weather MCP]
 
     S -. LLM .-> LLM[Gemini or Groq / Llama]
     F -. LLM .-> LLM
@@ -38,6 +32,10 @@ flowchart TD
     W -. LLM .-> LLM
     B -. LLM .-> LLM
     I -. LLM .-> LLM
+
+    I --> HA[Human Approval / Interrupt]
+    HA --> FR[Final Response Agent]
+    FR --> UI
 
     G -. optional persistence .-> PG[(PostgreSQL Checkpointer)]
 ```
